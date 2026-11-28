@@ -1,0 +1,10 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {supabase} from '../../lib/supabase';
+const base=process.env.NEXT_PUBLIC_BASE_PATH??'';
+export default function Account(){
+ const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('Verifying your invitation…');
+ useEffect(()=>{if(!supabase){setMessage('Workspace configuration is unavailable.');return;}void supabase.auth.getUser().then(({data:{user},error})=>{if(error||!user)setMessage('This invitation or recovery link is invalid or expired. Request a new link.');else{setReady(true);setMessage('Choose a unique password with at least 12 characters.');}}).catch(()=>setMessage('Unable to verify the link. Check your connection.'));},[]);
+ async function save(event:React.FormEvent<HTMLFormElement>){event.preventDefault();if(!supabase||busy||!ready)return;const form=new FormData(event.currentTarget);const password=String(form.get('password'));if(password!==form.get('confirm')){setMessage('Passwords do not match.');return;}if(password.length<12){setMessage('Use at least 12 characters.');return;}setBusy(true);try{const {error}=await supabase.auth.updateUser({password,data:{password_set:true}});if(error){setMessage('Password could not be saved. Check the password requirements or request a new link.');return;}window.location.replace(`${base}/`);}catch{setMessage('Unable to connect. Try again.');}finally{setBusy(false);}}
+ return <main className="login"><form onSubmit={save}><div className="brand">ATLAS / WMS</div><h1>Secure your account.</h1><p role="status">{message}</p>{ready&&<><label>New password<input name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label><label>Confirm password<input name="confirm" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label><button disabled={busy}>{busy?'Saving…':'Set password'}</button></>}<p><a href={`${base}/login/`}>Return to sign in</a></p></form></main>;
+}

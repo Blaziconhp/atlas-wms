@@ -10,7 +10,7 @@
   "keywords": [],
   "author": "",
   "license": "UNLICENSED",
-  "description": "Private multi-tenant warehouse management system",
+  "description": "Multi-tenant warehouse management with Supabase security",
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",

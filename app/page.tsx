@@ -14,6 +14,7 @@ export default function Home(){
  try{
  const query=new URLSearchParams(window.location.search);
  const {data:{user},error}=await supabase.auth.getUser();if(error||!user){window.location.replace(`${base}/login/`);return;}
+ if(user.invited_at&&!user.user_metadata.password_set){window.location.replace(`${base}/account/`);return;}
  const membership=await supabase.from('memberships').select('tenant_id,role,tenants(name)').eq('user_id',user.id);if(membership.error)throw membership.error;
  const ms=membership.data as unknown as Membership[];setMemberships(ms);
  const active=ms.find(m=>m.tenant_id===query.get('tenant'))??ms[0];if(!active){setLoading(false);return;}
@@ -21,7 +22,7 @@ export default function Home(){
  const rs=await Promise.all(['products','warehouses','suppliers'].map(table=>supabase!.from(table).select('*',{count:'exact'}).eq('tenant_id',active.tenant_id).order('created_at',{ascending:false}).limit(100)));
  if(rs.some(r=>r.error))throw new Error('Data unavailable');setResults(rs as unknown as Result[]);
  }catch{setMessage('Unable to load workspace. Check connectivity and permissions.');}finally{setLoading(false);}}
- useEffect(()=>{void load();if(!supabase)return;const {data}=supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){setResults([]);setMemberships([]);window.location.replace(`${base}/login/`);}});return()=>data.subscription.unsubscribe();},[]);
+ useEffect(()=>{void load();if(!supabase)return;const {data}=supabase.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){window.location.replace(`${base}/account/`);}if(event==='SIGNED_OUT'){setResults([]);setMemberships([]);window.location.replace(`${base}/login/`);}});return()=>data.subscription.unsubscribe();},[]);
  async function signOut(event:React.FormEvent){event.preventDefault();if(supabase){const {error}=await supabase.auth.signOut();if(error){setMessage('Sign-out failed. Try again.');return;}window.location.replace(`${base}/login/`);}}
  async function saveMaster(event:React.FormEvent<HTMLFormElement>){event.preventDefault();if(!supabase||saving)return;const form=event.currentTarget;const parsed=masterSchema.safeParse(Object.fromEntries(new FormData(form)));if(!parsed.success){setMessage('Invalid master data. Check all fields.');return;}setSaving(true);try{const {kind,...record}=parsed.data;const {error}=await supabase.from(kind).insert(record as Record<string,unknown>);if(error){setMessage('Unable to save. Check permissions and duplicate codes.');return;}form.reset();setMessage('Saved');await load();}catch{setMessage('Connection failed. Check the record list before retrying.');}finally{setSaving(false);}}
  if(!supabase)return <main className="login"><div><div className="brand">ATLAS / WMS</div><h1>Foundation ready.</h1><p>Workspace connection is pending. No inventory is available until Supabase is configured.</p></div></main>;
