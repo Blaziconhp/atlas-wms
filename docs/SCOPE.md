@@ -4,7 +4,7 @@ All original modules and later additions remain in scope. The following are plan
 
 | Workstream | Full requirement |
 |---|---|
-| Foundation | Implemented locally: app shell, Auth wiring, tenant RLS, masters, CI and tests. Pending: live Supabase setup, integrated acceptance and private deployment. |
+| Foundation | Implemented locally: app shell, Auth wiring, tenant RLS, masters, CI and tests. Pending: live Supabase setup, integrated acceptance and GitHub Pages deployment with Supabase security. |
 | Dashboard/master data | Live master counts and create/list product, warehouse, supplier records implemented. Pending: editing/archive, search/pagination, bulk import/export, EAN/HSN/GST/UOM UI, zones/racks/bins UI, warehouse permissions and operational KPIs. |
 | Inventory | Immutable ledger foundation and guarded posting RPC implemented. Pending: reservations, allocation, adjustments with approvals, reconciliation, concurrent stress testing and accounting/event outbox. |
 | Inward | Purchase orders, suppliers, GRN, receiving, QC, putaway, optional serialization per SKU. Unit/carton/pallet identities and hierarchical relationships; lifecycle history, label generation and scan validation. |
@@ -20,4 +20,4 @@ All original modules and later additions remain in scope. The following are plan
 
 ## Before operational acceptance
 
-Verify real Auth session lifecycle and denied access, cross-tenant and warehouse isolation, migration reset on actual Supabase, Edge Function authentication, stock invariants under concurrent requests, FEFO determinism, serialization identity, independent count secrecy, all variance approvals and rollback behavior. Test responsive browser/handheld layouts, installability, network loss, backups/restore and private-host access. No claim of EasyEcom feature parity until a module-by-module gap assessment is complete.
+Verify real Auth session lifecycle and denied access, cross-tenant and warehouse isolation, migration reset on actual Supabase, Edge Function authentication, stock invariants under concurrent requests, FEFO determinism, serialization identity, independent count secrecy, all variance approvals and rollback behavior. Test responsive browser/handheld layouts, installability, network loss, backups/restore and authenticated data access. No claim of EasyEcom feature parity until a module-by-module gap assessment is complete.

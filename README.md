@@ -1,10 +1,10 @@
 # Atlas WMS
 
-Private warehouse management application. Phase 1 is an implementation foundation, not a production-ready WMS. Next.js 16 / React 19 / TypeScript, Supabase Auth and PostgreSQL, responsive installable PWA.
+Warehouse management application with public source and Supabase-protected business data. Phase 1 is an implementation foundation, not a production-ready WMS. Next.js 16 / React 19 / TypeScript, Supabase Auth and PostgreSQL, responsive installable PWA.
 
 ## Implemented
 
-- Password sign-in and sign-out, cookie refresh proxy, server-verified identity.
+- Supabase password sign-in and sign-out, persistent browser session and token refresh, Auth-verified identity.
 - Membership-based workspace selection; database RLS is authoritative.
 - Live dashboard counts and create/list products, warehouses and suppliers. Manager/admin/owner can create; other members read. Latest 100 records are displayed.
 - SKU tracking and optional inward unit/carton/pallet configuration.
@@ -17,7 +17,7 @@ Private warehouse management application. Phase 1 is an implementation foundatio
 
 ## Run locally
 
-Use Node.js 22, then `npm ci`. Copy `.env.example` to `.env.local` and set the dedicated project's URL and public publishable key. No service-role key belongs in the web application. Run `npm run dev`; verify with `npm test`, `npm run build`, `npm run typecheck`.
+Use Node.js 22, then `npm ci`. Copy `.env.example` to `.env.local` and set the dedicated project's URL and public publishable key. No service-role key belongs in the web application. The public URL and publishable key are expected browser configuration; RLS protects the data. Run `npm run dev`; verify with `npm test`, `npm run build`, `npm run typecheck`.
 
 The PostgreSQL tests use PGlite with a minimal Auth schema. They execute the migration, exercise RLS with authenticated/anonymous roles, tenant foreign keys, duplicate request replay/conflict, overselling rejection, permission denial, counter independence, expected-quantity secrecy and bin locks. They do not prove real Supabase Auth integration, concurrent multi-connection behavior or production deployment.
 
@@ -43,6 +43,10 @@ Membership and tenant provisioning are administrator-only in Phase 1. No self-se
 
 ## Hosting and release
 
-The GitHub repository must remain private. Private source does not by itself make a deployment private. No production or public hosting is configured. This project uses Node.js server features; GitHub Pages cannot host it. A Dockerfile is supplied for a private container host. Bind behind HTTPS and an access-controlled gateway; supply public Supabase configuration at build time and runtime, with Supabase Auth required for business data. No public signup. Decide managed private hosting versus user-controlled infrastructure before deploying. Supabase Cloud is managed infrastructure, not self-hosted Supabase.
+The user selected public source and GitHub Pages hosting. The application is a Next.js static export with Supabase as the authentication, database and security boundary. There is no Next.js server, server action or private runtime on Pages. Warehouse data is fetched only after Auth verification and database authorization; the public UI shell and JavaScript are visible to everyone.
+
+The Pages workflow tests and builds `out/` with `/atlas-wms` as the base path. Configure repository variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` with the dedicated project's public configuration. Never use a service-role key or database password. Set Pages source to GitHub Actions. Until configured, the deployed shell displays setup pending and cannot read warehouse data.
+
+Supabase is managed cloud infrastructure. Disable public signups in remote Auth settings, configure the exact Pages URL and allowed Auth redirects, and invite approved users. Browser sessions use Supabase-managed local storage. Protect against XSS; no HTML injection or third-party scripts are used. Transactional inventory RPCs enforce roles and integrity in Postgres; Edge Functions handle integrations and secrets. The current Edge Function is a disabled order-intake contract, not a complete integration API. Live Auth, RLS and operational acceptance remain mandatory before use. GitHub Pages does not provide custom response headers; consider a custom domain and gateway if required by the security review.
 
 Do not run migrations against EBO Inventory Reconciliation or Logistics control tower. No paid resources are authorized. See `docs/SCOPE.md` for the cumulative WMS scope and remaining acceptance work.
