@@ -22,3 +22,13 @@
 ## Remaining acceptance
 
 Sign-out/re-login, physical scanner and PWA-install checks, concurrent transaction stress tests, full security review and the unfinished operational modules remain. Master creation was verified at the database authorization layer inside a rolled-back transaction; browser form submission with permanent business data was not performed. The authenticated Edge Function contract still needs a signing-key compatibility check before integrations are enabled. These checks do not constitute production acceptance of the full WMS.
+
+## Standalone operations migration acceptance
+
+Migration `202611280002_operations.sql` from commit `021a503` was applied to the dedicated development project after the user confirmed Supabase's schema-change warning. The migration was recorded as version `202611280002`. Catalog verification returned 27 public tables, all with RLS enabled and anonymous SELECT privileges blocked.
+
+A live rolled-back transaction verified receiving, QC, putaway, multi-batch FEFO reservation, picking, packing, manual dispatch, return restocking and transfer receipt. A second transaction verified dedicated-counter secrecy, independent recount isolation, exception-gated approval and ledger-backed quantity reconciliation. Both passed. A separate query returned zero remaining test products, warehouses, orders or test Auth users.
+
+The deployed signed-in inventory and order screens loaded successfully, including the multi-line editor and import controls. Mobile order entry had no horizontal overflow. These are live database and screen checks; permanent browser-submitted business transactions, physical scanner/printer use and production concurrency acceptance remain unverified. The broader outstanding scope remains listed in README; this evidence does not claim complete enterprise WMS acceptance.
+
+Zoho Inventory and Shiprocket remain explicitly deferred and were not connected or modified.
