@@ -22,6 +22,7 @@ test('migration enforces tenant boundaries, posting integrity and blind count lo
  await assert.rejects(()=>pg.exec(`update stock_lots set on_hand=99`));
  const request='00000000-0000-4000-8000-000000000020';
  const post=`select post_inventory('${t}','${lot}',10,'GRN foundation test','${request}') as id`;
+ await assert.rejects(()=>pg.exec(`select post_inventory('${t}','${lot}',1,null,'00000000-0000-4000-8000-000000000024')`));
  const first=(await pg.query(post)).rows[0];assert.deepEqual((await pg.query(post)).rows[0],first);
  assert.equal(Number((await pg.query<{on_hand:number}>('select on_hand from stock_lots')).rows[0].on_hand),10);
  await assert.rejects(()=>pg.exec(`select post_inventory('${t}','${lot}',11,'GRN foundation test','${request}')`));

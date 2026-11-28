@@ -25,7 +25,7 @@ create function public.post_inventory(p_tenant uuid,p_lot uuid,p_quantity numeri
 declare v_lot public.stock_lots; v_existing public.inventory_ledger; v_id uuid; v_bin uuid;
 begin
  if not public.has_role(p_tenant,array['owner','admin','manager']::public.wms_role[]) then raise exception 'Forbidden' using errcode='42501'; end if;
- if p_quantity is null or p_quantity=0 or p_quantity<>round(p_quantity,3) or p_quantity::text in ('NaN','Infinity','-Infinity') or p_request is null or length(trim(p_reason)) not between 1 and 500 then raise exception 'Invalid posting'; end if;
+ if p_quantity is null or p_quantity=0 or p_quantity<>round(p_quantity,3) or p_quantity::text in ('NaN','Infinity','-Infinity') or p_request is null or p_reason is null or length(trim(p_reason)) not between 1 and 500 then raise exception 'Invalid posting'; end if;
  -- Serialize duplicate requests and all stock movements/count activation for this bin.
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_tenant::text||p_request::text,0));
  select * into v_existing from public.inventory_ledger where tenant_id=p_tenant and request_key=p_request;
@@ -39,6 +39,7 @@ begin
  select * into v_lot from public.stock_lots where tenant_id=p_tenant and id=p_lot for update;
  if exists(select 1 from public.count_sessions where tenant_id=p_tenant and bin_id=v_bin and status not in ('closed','cancelled')) then raise exception 'Bin locked for cycle count'; end if;
  if exists(select 1 from public.products where id=v_lot.product_id and tenant_id=p_tenant and (tracking in ('serial','batch_serial') or serialization<>'none')) then raise exception 'Serialized inventory requires serial-aware GRN workflow'; end if;
+ if exists(select 1 from public.products where id=v_lot.product_id and tenant_id=p_tenant and ((tracking in ('batch','expiry','batch_serial') and length(trim(v_lot.batch))=0) or (tracking='expiry' and v_lot.expires_on is null))) then raise exception 'Required batch or expiry missing'; end if;
  if v_lot.on_hand+p_quantity<v_lot.reserved then raise exception 'Insufficient available inventory'; end if;
  update public.stock_lots set on_hand=on_hand+p_quantity where id=p_lot and tenant_id=p_tenant;
  insert into public.inventory_ledger(tenant_id,lot_id,quantity,reason,request_key,actor) values(p_tenant,p_lot,p_quantity,p_reason,p_request,auth.uid()) returning id into v_id;
