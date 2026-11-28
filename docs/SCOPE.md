@@ -21,3 +21,13 @@ All original modules and later additions remain in scope. The following are plan
 ## Before operational acceptance
 
 Verify real Auth session lifecycle and denied access, cross-tenant and warehouse isolation, migration reset on actual Supabase, Edge Function authentication, stock invariants under concurrent requests, FEFO determinism, serialization identity, independent count secrecy, all variance approvals and rollback behavior. Test responsive browser/handheld layouts, installability, network loss, backups/restore and authenticated data access. No claim of EasyEcom feature parity until a module-by-module gap assessment is complete.
+
+## Current user direction
+
+Build and verify the complete standalone WMS without phase-based delivery labels. Zoho Inventory and Shiprocket integrations are explicitly deferred until the standalone WMS has been reviewed. Manual shipping remains in scope. Deferral does not remove the integrations from the cumulative product scope.
+
+## Standalone implementation update
+
+Purchase orders; GRN-line receiving, QC and putaway; bin/zone/rack records; unit/carton/pallet identities and hierarchy; Code 128 label rendering; multi-line orders and Excel/CSV imports; single-warehouse FEFO reservation; allocation picking and unpicking; packing verification; manual dispatch; returns/RTO; inter-bin/warehouse transfer send/receive; independent stock adjustments; blind independent count/recount; unexpected-stock investigations; supervisor count approval; recurring count schedules; stock/ledger/audit exports; master editing/archival; existing-account team role management are implemented in source and covered by the relevant tests. Deployment acceptance is recorded separately.
+
+The earlier workstream table is the cumulative baseline, not current completion evidence. README and DEPLOYMENT.md distinguish implementation, verification and outstanding work. No feature is removed merely because it is not yet finished.

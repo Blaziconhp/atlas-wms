@@ -1,19 +1,22 @@
 # Atlas WMS
 
-Warehouse management application with public source and Supabase-protected business data. Phase 1 is an implementation foundation, not a production-ready WMS. Next.js 16 / React 19 / TypeScript, Supabase Auth and PostgreSQL, responsive installable PWA.
+Warehouse management application with public source and Supabase-protected business data. Standalone warehouse operations are under active acceptance testing. Next.js 16 / React 19 / TypeScript, Supabase Auth and PostgreSQL, responsive installable PWA.
 
-## Implemented
+## Standalone warehouse operations
 
-- Supabase password sign-in and sign-out, persistent browser session and token refresh, Auth-verified identity.
-- Membership-based workspace selection; database RLS is authoritative.
-- Live dashboard counts and create/list products, warehouses and suppliers. Manager/admin/owner can create; other members read. Latest 100 records are displayed.
-- SKU tracking and optional inward unit/carton/pallet configuration.
-- Tenant-composite foreign keys, append-only ledger and audit records, no direct client stock writes.
-- Transactional posting RPC: permission check, request idempotency/conflict detection, lot row locking, nonnegative available stock, audit event and cycle-count bin lock. Serialized stock deliberately requires the future serial-aware GRN transaction.
-- Blind-count startup RPC: independent assigned counters, protected expected snapshot, one active session per bin. Count observations and approvals are not yet enabled.
-- Authenticated order-intake Edge Function contract returns 501 until persistence is implemented. It never pretends an order was accepted.
-- PWA manifest and generic offline fallback; stock writes require an online connection. No warehouse data or tokens cached by the service worker.
-- CI for validation, PostgreSQL migration/behavior tests, production build and TypeScript checks.
+The application includes authenticated dashboard/master data, warehouse bins, purchase orders, GRN receiving, QC, putaway, quantity/batch/expiry/unit/carton/pallet tracking, hierarchical handling units and barcode labels. Multi-line manual/B2B/offline/custom orders and Excel/CSV imports feed transactional warehouse selection and FEFO reservation. Allocation scans, picking/unpicking, packing QC, manual AWB dispatch, customer returns/RTO, stock transfers and independent stock adjustments are connected to the inventory ledger.
+
+Blind cycle counts use dedicated counter roles, independent immutable first/recount observations, bin locks, protected expected identities, unexpected-stock investigations and independent approval. Recurring schedules have configurable intervals, due dates and risk priorities; a supervisor starts due sessions from the app. Stock, movement and audit reports can be searched and exported as CSV. Product/warehouse/supplier masters can be edited or archived with stock safeguards. Owners/admins assign existing Auth accounts to WMS roles; new Auth account invitations are still performed in Supabase.
+
+All stock operations execute through PostgreSQL transactions with tenant foreign keys, Auth-derived identity, role checks, row/bin locking and request idempotency. Quantity-only changes cannot silently rewrite serialized identities. Container contents must be allocated whole or unpacked first.
+
+## Scope and acceptance limits
+
+This is an expanded standalone implementation, not a claim that every original enterprise feature is complete. Warehouse-specific permissions, advanced wave/batch picking, automatic risk scoring/background scheduling, photo evidence, automatic serial-variance correction with approvals, financial/invoice reporting, full multi-company subscription administration, offline transaction synchronization and production concurrency/security acceptance remain outstanding. Picking currently verifies allocations individually. Inward records are GRN lines with unique references; a multi-line GRN document/grouping UI is not present.
+
+Zoho Inventory and Shiprocket integrations are explicitly deferred by the user. The existing order-intake Edge Function remains disabled; external API/webhook/marketplace intake, outbound webhook delivery and provider sync are not being presented as working integrations. Manual dispatch and spreadsheet order intake work independently.
+
+Browser print layouts and Code 128 label generation are supplied; physical printer/scanner acceptance is pending. Excel import reads values from the first worksheet and rejects formula cells. Stock transactions require connectivity. Current transaction locking serializes operations within a tenant for correctness; throughput tuning must follow measured concurrency testing.
 
 ## Run locally
 
@@ -43,7 +46,7 @@ select id, '<auth-user-uuid>'::uuid, 'owner' from workspace;
 commit;
 ```
 
-Membership and tenant provisioning are administrator-only in Phase 1. No self-service role escalation exists. Application roles are tenant-wide; per-warehouse permissions are a subsequent milestone and must be added before operational rollout.
+Membership and tenant provisioning are administrator-only. No self-service role escalation exists. Application roles are tenant-wide; per-warehouse permissions are a subsequent milestone and must be added before operational rollout.
 
 ## Hosting and release
 

@@ -1,5 +1,5 @@
 import {z} from 'zod';
 export const masterSchema=z.discriminatedUnion('kind',[
- z.object({kind:z.literal('products'),tenant_id:z.uuid(),sku:z.string().trim().min(1).max(80),name:z.string().trim().min(1).max(200),tracking:z.enum(['quantity','batch','expiry','serial','batch_serial']),serialization:z.enum(['none','unit','carton','pallet'])}),
- z.object({kind:z.literal('warehouses'),tenant_id:z.uuid(),code:z.string().trim().min(1).max(40),name:z.string().trim().min(1).max(200)}),
- z.object({kind:z.literal('suppliers'),tenant_id:z.uuid(),code:z.string().trim().min(1).max(40),name:z.string().trim().min(1).max(200)})]);
+ z.object({kind:z.literal('products'),tenant_id:z.uuid(),sku:z.string().trim().min(1).max(80),name:z.string().trim().min(1).max(200),tracking:z.enum(['quantity','batch','expiry','serial','batch_serial']),ean:z.string().max(80).optional(),hsn:z.string().max(20).optional(),gst:z.coerce.number().min(0).max(100).optional(),uom:z.string().trim().min(1).max(30).default('each'),archived:z.enum(['true','false']).default('false').transform(v=>v==='true'),serialization:z.enum(['none','unit','carton','pallet'])}).refine(p=>!(['serial','batch_serial'].includes(p.tracking)&&['carton','pallet'].includes(p.serialization)),{message:'Receive serial-tracked products as units; group them into cartons/pallets in Inventory.'}),
+ z.object({kind:z.literal('warehouses'),tenant_id:z.uuid(),code:z.string().trim().min(1).max(40),name:z.string().trim().min(1).max(200),archived:z.enum(['true','false']).default('false').transform(v=>v==='true')}),
+ z.object({kind:z.literal('suppliers'),tenant_id:z.uuid(),code:z.string().trim().min(1).max(40),name:z.string().trim().min(1).max(200),archived:z.enum(['true','false']).default('false').transform(v=>v==='true')})]);
