@@ -10,6 +10,15 @@
 - `order-intake` Edge Function deployed successfully. Gateway JWT verification is enabled; the function additionally validates the user with Supabase Auth. It is a disabled Phase 1 contract returning 501 for authenticated requests, not implemented order persistence. Compatibility with the project's current signing-key mode still needs authenticated acceptance before enabling integrations.
 - Public API checks confirmed Auth settings were readable, signups disabled, anonymous sign-in disabled, warehouse reads denied and unauthenticated function invocation denied.
 
+## Live acceptance completed
+
+- The approved administrator account has confirmed email, a configured password and an owner membership in the BOHECO WMS workspace. No password was read or copied by the agent.
+- The deployed application loaded the signed-in dashboard and all three master screens against this live project. Initial master counts were zero.
+- Browser refresh retained the authenticated session. A mobile-width product-form inspection showed no horizontal overflow.
+- A live transaction using the authenticated database role verified tenant read isolation, rejected cross-tenant writes, permitted an authorized supplier insert, replayed an inventory request without double-posting, rejected negative available stock, enforced the blind-count bin lock, and hid expected quantities, ledger and audit data from a counter.
+- The entire live smoke-test transaction was rolled back. A separate verification query returned zero remaining test users, products, tenants and ledger postings.
+- Password onboarding and recovery pages are deployed. The administrator reports password setup completed, and the signed-in session was observed directly.
+
 ## Remaining acceptance
 
-Administrator invitation acceptance and password setup require the user's action. Verify signed-in dashboard/master creation, sign-out/session refresh, cross-tenant access and transactional RPCs against this live project before operational acceptance. Local PostgreSQL tests do not replace those checks. Operational modules remain as tracked in SCOPE.md. No unrelated projects were changed and no paid resources were provisioned by the agent.
+Sign-out/re-login, physical scanner and PWA-install checks, concurrent transaction stress tests, full security review and the unfinished operational modules remain. Master creation was verified at the database authorization layer inside a rolled-back transaction; browser form submission with permanent business data was not performed. The authenticated Edge Function contract still needs a signing-key compatibility check before integrations are enabled. These checks do not constitute production acceptance of the full WMS.

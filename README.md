@@ -21,6 +21,10 @@ Use Node.js 22, then `npm ci`. Copy `.env.example` to `.env.local` and set the d
 
 The PostgreSQL tests use PGlite with a minimal Auth schema. They execute the migration, exercise RLS with authenticated/anonymous roles, tenant foreign keys, duplicate request replay/conflict, overselling rejection, permission denial, counter independence, expected-quantity secrecy and bin locks. They do not prove real Supabase Auth integration, concurrent multi-connection behavior or production deployment.
 
+## Connected development project
+
+The dedicated Supabase project is connected and the application is live at https://blaziconhp.github.io/atlas-wms/. An approved owner account is linked to BOHECO WMS. See [deployment evidence](docs/DEPLOYMENT.md) for completed live checks and acceptance limits. No operational stock has been seeded.
+
 ## Supabase development setup
 
 Create a dedicated project in organization `dowynmntfjgqbqjrxvsj`; do not reuse unrelated projects. Inspect price/quota before creation. User must securely set the database password. Never commit credentials.
