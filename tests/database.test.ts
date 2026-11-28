@@ -1,0 +1,41 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+test('migration enforces tenant boundaries, posting integrity and blind count locks',async()=>{
+ const pg=new PGlite();
+ try{
+ await pg.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
+ const sql=readFileSync('supabase/migrations/202611280001_foundation.sql','utf8').replace('create extension if not exists pgcrypto;','');
+ await pg.exec(sql);
+ const t='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002';
+ const manager='00000000-0000-4000-8000-000000000010',counter='00000000-0000-4000-8000-000000000011',recounter='00000000-0000-4000-8000-000000000012';
+ await pg.exec(`insert into auth.users values('${manager}'),('${counter}'),('${recounter}'); insert into tenants(id,name) values('${t}','A'),('${other}','B'); insert into memberships values('${t}','${manager}','manager'),('${t}','${counter}','counter'),('${t}','${recounter}','counter');`);
+ const warehouse=(await pg.query<{id:string}>(`insert into warehouses(tenant_id,code,name) values('${t}','W','Warehouse') returning id`)).rows[0].id;
+ const bin=(await pg.query<{id:string}>(`insert into bins(tenant_id,warehouse_id,code) values('${t}','${warehouse}','B') returning id`)).rows[0].id;
+ const product=(await pg.query<{id:string}>(`insert into products(tenant_id,sku,name) values('${t}','SKU','Product') returning id`)).rows[0].id;
+ const lot=(await pg.query<{id:string}>(`insert into stock_lots(tenant_id,product_id,bin_id) values('${t}','${product}','${bin}') returning id`)).rows[0].id;
+ await assert.rejects(()=>pg.exec(`insert into stock_lots(tenant_id,product_id,bin_id) values('${other}','${product}','${bin}')`));
+ await pg.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${manager}',false);`);
+ assert.equal((await pg.query('select * from tenants')).rows.length,1);
+ await assert.rejects(()=>pg.exec(`insert into products(tenant_id,sku,name) values('${other}','X','Cross tenant')`));
+ await assert.rejects(()=>pg.exec(`update stock_lots set on_hand=99`));
+ const request='00000000-0000-4000-8000-000000000020';
+ const post=`select post_inventory('${t}','${lot}',10,'GRN foundation test','${request}') as id`;
+ const first=(await pg.query(post)).rows[0];assert.deepEqual((await pg.query(post)).rows[0],first);
+ assert.equal(Number((await pg.query<{on_hand:number}>('select on_hand from stock_lots')).rows[0].on_hand),10);
+ await assert.rejects(()=>pg.exec(`select post_inventory('${t}','${lot}',11,'GRN foundation test','${request}')`));
+ await assert.rejects(()=>pg.exec(`select post_inventory('${t}','${lot}',-11,'Issue','00000000-0000-4000-8000-000000000021')`));
+ await assert.rejects(()=>pg.exec(`select start_blind_count('${t}','${bin}','${counter}','${counter}')`));
+ await pg.exec(`select start_blind_count('${t}','${bin}','${counter}','${recounter}')`);
+ await assert.rejects(()=>pg.exec(`select post_inventory('${t}','${lot}',1,'Locked','00000000-0000-4000-8000-000000000022')`));
+ await pg.exec(`select set_config('request.jwt.claim.sub','${counter}',false)`);
+ assert.equal((await pg.query('select * from stock_lots')).rows.length,0);
+ assert.equal((await pg.query('select * from inventory_ledger')).rows.length,0);
+ assert.equal((await pg.query('select * from count_snapshots')).rows.length,0);
+ assert.equal((await pg.query('select * from audit_events')).rows.length,0);
+ assert.equal((await pg.query('select * from count_assignments')).rows.length,1);
+ await assert.rejects(()=>pg.exec(`select post_inventory('${t}','${lot}',1,'Forbidden','00000000-0000-4000-8000-000000000023')`));
+ await pg.exec('reset role; set role anon');await assert.rejects(()=>pg.exec('select * from products'));
+ }finally{await pg.close();}
+});
